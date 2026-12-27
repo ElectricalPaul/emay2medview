@@ -45,6 +45,23 @@ class O2InsightProReaderTests(unittest.TestCase):
         reader = O2InsightProReader.O2InsightProReader(csv)
         self.assertRaises(StopIteration, next, reader)
 
+    def test_short_rows_do_not_end_recording(self):
+        csv = io.StringIO(
+            """Time,SpO2(%),Pulse Rate(bpm),Motion,SpO2 Reminder,PR Reminder,
+"12:00:00AM January 1, 2025",98,70,0,0,0,
+"12:00:01AM January 1, 2025",97
+"12:00:02AM January 1, 2025"
+"12:00:03AM January 1, 2025",96,73,0,0,0,
+"""
+        )
+        self.assertEqual(
+            list(O2InsightProReader.O2InsightProReader(csv)),
+            [
+                (datetime.datetime(2025, 1, 1, 0, 0, 0), 98, 70),
+                (datetime.datetime(2025, 1, 1, 0, 0, 3), 96, 73),
+            ],
+        )
+
     def test_empty_fields(self):
         # If SpO2 or BPM are empty, the value is `None`
         #

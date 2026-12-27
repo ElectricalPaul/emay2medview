@@ -58,15 +58,21 @@ class EmayFileReader:
         return self
 
     def __next__(self):
-        try:
-            row = next(self.reader)
-        except TypeError:
+        if self.reader is None:
+            raise StopIteration
+
+        for row in self.reader:
+            if row["SpO2(%)"] is not None and row["PR(bpm)"] is not None:
+                break
+            logging.warning(f"Missing reading on line {self.reader.line_num}, skipping")
+        else:
             raise StopIteration
 
         try:
             timestamp = datetime.datetime.combine(
                 FuzzyDateTimeParser.FuzzyDateTimeParser.parse_date(row["Date"]),
-                FuzzyDateTimeParser.FuzzyDateTimeParser.parse_time(row["Time"]))
+                FuzzyDateTimeParser.FuzzyDateTimeParser.parse_time(row["Time"]),
+            )
         except (ValueError, AttributeError):
             logging.error(
                 f"Invalid date/time \"{row['Date']} {row['Time']}\" on line {self.reader.line_num}"
@@ -80,19 +86,11 @@ class EmayFileReader:
             # `int('')` raises ValueError
             logging.warning(f"Empty/invalid SpO2(%) value line {self.reader.line_num}")
             o2 = None
-        except TypeError:
-            # If the field is missing, `row["SpO2(%)"]` is `None`
-            # `int(None)` raises TypeError
-            logging.error(f"Missing SpO2(%) value line {self.reader.line_num}")
-            raise StopIteration
 
         try:
             bpm = int(row["PR(bpm)"])
         except ValueError:
             logging.warning(f"Empty/invalid PR(bpm) value line {self.reader.line_num}")
             bpm = None
-        except TypeError:
-            logging.error(f"Missing PR(bpm) value line {self.reader.line_num}")
-            raise StopIteration
 
         return (timestamp, o2, bpm)
