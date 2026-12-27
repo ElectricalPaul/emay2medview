@@ -67,7 +67,7 @@ def main(**params):
             ) as medview, progress(description="Processing records") as bar:
                 for rec in csv:
                     if not rec[1] or not rec[2]:
-                        logging.info(f"Missing data for time {rec[0]}, skip")
+                        logging.info("Skipping record with missing data")
                         bar.update()
                         continue
 

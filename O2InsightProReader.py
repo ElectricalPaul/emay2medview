@@ -49,9 +49,14 @@ class O2InsightProReader:
         return self
 
     def __next__(self):
-        try:
-            row = next(self.reader)
-        except TypeError:
+        if self.reader is None:
+            raise StopIteration
+
+        for row in self.reader:
+            if row["SpO2(%)"] is not None and row["Pulse Rate(bpm)"] is not None:
+                break
+            logging.warning(f"Missing reading on line {self.reader.line_num}, skipping")
+        else:
             raise StopIteration
 
         for timeFormat in self.timeFormats:
@@ -74,9 +79,6 @@ class O2InsightProReader:
         except ValueError:
             logging.warning(f"Empty/invalid SpO2(%) value line {self.reader.line_num}")
             o2 = None
-        except TypeError:
-            logging.error(f"Missing SpO2(%) value line {self.reader.line_num}")
-            raise StopIteration
 
         try:
             bpm = int(row["Pulse Rate(bpm)"])
@@ -88,8 +90,5 @@ class O2InsightProReader:
                 f"Empty/invalid Pulse Rate(bpm) value line {self.reader.line_num}"
             )
             bpm = None
-        except TypeError:
-            logging.error(f"Missing Pulse Rate(bpm) value line {self.reader.line_num}")
-            raise StopIteration
 
         return (timestamp, o2, bpm)

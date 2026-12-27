@@ -47,6 +47,15 @@ Optionally, specify:
 * `--output-file`, `-o` Path to a custom filename for the MedView output data file. If unspecified, the output file will use the CSV's filename and location but with a _.dat_ extension.
 * `--input-format`, `-f` Data format of the input CSV file. Defaults to `emay` but `o2insight` may be specified for O2Ring data exported from O2 Insight Pro. You may also invoke the script using the `o2insight2medview` command in lieu of specifying this option.
 
+### Missing readings
+
+If a row lacks an SpO2 or pulse reading, the converter skips that row and
+keeps the timestamps of later readings. It does not write zero-filled
+records. OSCAR's [MedView importer](https://gitlab.com/CPAPreporter/oscar-code/-/blob/d16e40388d7b4dcbfc97afef85df43c520a03ccb/oscar/SleepLib/loader_plugins/md300w1_loader.cpp#L201-241)
+uses those timestamps to handle gaps. It fills short gaps internally and
+starts a new session when consecutive timestamps are at least 360 seconds
+apart.
+
 ## Future Plans
 
 * Add a GUI, possibly with `tkinter` directly, or [PySimpleGUI](https://realpython.com/pysimplegui-python/)

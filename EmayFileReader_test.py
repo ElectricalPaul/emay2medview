@@ -36,6 +36,22 @@ class EmayFileReaderTests(unittest.TestCase):
         reader = EmayFileReader.EmayFileReader(csv)
         self.assertRaises(StopIteration, next, reader)
 
+    def test_short_rows_do_not_end_recording(self):
+        csv = io.StringIO(
+            "Date,Time,SpO2(%),PR(bpm)\n"
+            "1/1/2025,12:00:00 AM,98,70\n"
+            "1/1/2025,12:00:01 AM,97\n"
+            "1/1/2025,12:00:02 AM\n"
+            "1/1/2025,12:00:03 AM,96,73\n"
+        )
+        self.assertEqual(
+            list(EmayFileReader.EmayFileReader(csv)),
+            [
+                (datetime.datetime(2025, 1, 1, 0, 0, 0), 98, 70),
+                (datetime.datetime(2025, 1, 1, 0, 0, 3), 96, 73),
+            ],
+        )
+
     def test_empty_fields(self):
         # If SpO2 or BPM are empty, the value is `None`
         csv = io.StringIO("Date,Time,SpO2(%),PR(bpm)\n2/26/2024,9:10:35 PM,93,\n")
@@ -90,6 +106,7 @@ class EmayFileReaderTests(unittest.TestCase):
         self.assertEqual(row[2], 85)
 
         self.assertRaises(StopIteration, next, reader)
+
 
 if __name__ == "__main__":
     unittest.main()
